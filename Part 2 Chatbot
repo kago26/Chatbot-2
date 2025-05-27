@@ -1,0 +1,272 @@
+/*REFERENCES:
+ *1.Microsoft SpeechSynthesis Documentation
+ *    - https://learn.microsoft.com/en-us/dotnet/api/system.speech.synthesis
+ *2.C# Dictionary Implementation Guide
+ * -https://youtu.be/SLPJ2GqF2Ts (C# Dictionary Tutorial by TutorialsEU)
+ *3.Cybersecurity Basics(Phishing / Malware)
+ * -https://youtu.be/JbEPGoKd0w8 (Phishing Explained by IBM Technology)
+ *4.Random Number Generation in C#
+ *    - https://youtu.be/Zql7tz7PZfg (C# Random Class by Kudvenkat)
+ *5.Password Security Best Practices
+ *    - https://youtu.be/opRMrEfAIiI (NIST Guidelines by Security Now)
+ */
+using System;
+using System.Speech.Synthesis;
+using System.Collections.Generic;
+using System.Linq;
+
+class Program
+{
+    static SpeechSynthesizer synthesizer = new SpeechSynthesizer();
+    static Dictionary<string, string> userMemory = new Dictionary<string, string>();
+    static List<string> conversationHistory = new List<string>();
+    static Random random = new Random();
+    static string currentTopic = ""; // Track current conversation topic
+
+    static void Main()
+    {
+        // Configure voice settings
+        synthesizer.Rate = 1;
+        synthesizer.Volume = 100;
+
+        DisplayAsciiArt();
+
+        Console.Write("Please enter your name: ");
+        string userName = Console.ReadLine();
+        RememberUserDetail("name", userName);
+
+        GreetUser(userName);
+        DisplayQuestions();
+        StartChatbot(userName);
+    }
+
+    static void DisplayAsciiArt()
+    {
+        Console.WriteLine(@"
+  _  __        _       
+ | |/ /  __ _ | |  ___ 
+ | ' /  / _` || | / _ \
+ | . \ | (_| || ||  __/
+ |_|\_\ \__,_||_| \___|
+        KAGOSELE        
+        ");
+    }
+
+    static void GreetUser(string userName)
+    {
+        string greeting = $"Hello, {userName}! Welcome to the Cybersecurity Chatbot.";
+        ColorfulWriteLine(greeting, ConsoleColor.Cyan);
+        synthesizer.Speak(greeting);
+    }
+
+    static void DisplayQuestions()
+    {
+        Console.WriteLine("\nHere are some cybersecurity topics you can ask about:");
+        Console.WriteLine("- How are you?");
+        Console.WriteLine("- What is phishing?");
+        Console.WriteLine("- What is malware?");
+        Console.WriteLine("- What is ransomware?");
+        Console.WriteLine("- What is two-factor authentication?");
+        Console.WriteLine("- What is a firewall?");
+        Console.WriteLine("- Tell me about passwords");
+        Console.WriteLine("- How can I avoid scams?");
+        Console.WriteLine("- What should I know about privacy?");
+        Console.WriteLine("\nType your question or type 'exit' to leave.");
+    }
+
+    static void StartChatbot(string userName)
+    {
+        bool isRunning = true;
+
+        while (isRunning)
+        {
+            Console.Write("\nYour question: ");
+            string userInput = Console.ReadLine().ToLower();
+            conversationHistory.Add(userInput);
+
+            // Handle exit first
+            if (userInput == "exit")
+            {
+                string farewell = $"Goodbye, {userName}! Stay safe online.";
+                ColorfulWriteLine(farewell, ConsoleColor.Yellow);
+                synthesizer.Speak(farewell);
+                isRunning = false;
+                continue;
+            }
+
+            // Handle follow-ups to previous questions
+            if (currentTopic != "" && (userInput == "yes" || userInput == "no"))
+            {
+                HandleFollowUp(userInput);
+                continue;
+            }
+
+            // Analyze sentiment
+            string sentiment = DetectSentiment(userInput);
+
+            // Process new questions
+            if (userInput.Contains("how are you"))
+            {
+                Respond(GetRandomResponse(new string[] {
+                    "I'm doing great! Ready to help you with cybersecurity tips.",
+                    "I'm functioning well, thanks for asking! How can I assist you with cybersecurity today?",
+                    "All systems operational! What cybersecurity topic can I help with?"
+                }));
+            }
+            else if (userInput.Contains("phishing"))
+            {
+                currentTopic = "phishing";
+                Respond("Phishing is a cyberattack where attackers try to steal sensitive information by pretending to be a trusted entity. Would you like some tips?");
+            }
+            else if (userInput.Contains("malware"))
+            {
+                Respond("Malware is malicious software that can harm, steal data, or gain unauthorized access to a computer system.");
+            }
+            else if (userInput.Contains("ransomware"))
+            {
+                Respond("Ransomware is a type of malware that encrypts files and demands payment for their release.");
+            }
+            else if (userInput.Contains("two-factor") || userInput.Contains("2fa"))
+            {
+                Respond("Two-factor authentication (2FA) is a security process that requires users to provide two different forms of authentication before accessing an account.");
+            }
+            else if (userInput.Contains("firewall"))
+            {
+                Respond("A firewall is a security system that monitors and controls incoming and outgoing network traffic based on predetermined security rules.");
+            }
+            else if (userInput.Contains("password"))
+            {
+                RememberUserDetail("interest", "password security");
+                Respond(GetRandomResponse(new string[] {
+                    "Strong passwords should be at least 12 characters long and include a mix of letters, numbers, and symbols.",
+                    "Never reuse passwords across different accounts. Consider using a password manager to keep track.",
+                    "I'll remember you're interested in password security. Did you know changing passwords every 3-6 months is a good practice?"
+                }));
+            }
+            else if (userInput.Contains("scam"))
+            {
+                RememberUserDetail("concern", "scams");
+                if (sentiment == "worried")
+                {
+                    Respond("I understand scams can be worrying. Remember that legitimate organizations will never ask for sensitive information via email or phone unexpectedly.");
+                }
+                else
+                {
+                    Respond(GetRandomResponse(new string[] {
+                        "Common scams include phishing emails, fake tech support calls, and lottery scams.",
+                        "To avoid scams, always verify unexpected requests for money or information.",
+                        "Would you like to know about recent scam trends to watch out for?"
+                    }));
+                }
+            }
+            else if (userInput.Contains("privacy"))
+            {
+                RememberUserDetail("interest", "privacy");
+                Respond(GetRandomResponse(new string[] {
+                    "Privacy is crucial online. Always review app permissions and limit what data you share.",
+                    "I'll note your interest in privacy. Consider using a VPN for additional protection.",
+                    "Browser extensions like ad blockers and tracker blockers can help protect your privacy."
+                }));
+            }
+            else if (userInput.Contains("remember"))
+            {
+                if (userMemory.ContainsKey("name"))
+                {
+                    string memoryResponse = $"I remember you're {userMemory["name"]}";
+                    if (userMemory.ContainsKey("interest"))
+                    {
+                        memoryResponse += $", and you're interested in {userMemory["interest"]}";
+                    }
+                    if (userMemory.ContainsKey("concern"))
+                    {
+                        memoryResponse += $". You've expressed concern about {userMemory["concern"]}";
+                    }
+                    memoryResponse += ".";
+                    Respond(memoryResponse);
+                }
+                else
+                {
+                    Respond("I don't have any information stored about you yet.");
+                }
+            }
+            else
+            {
+                Respond("I'm not sure I understand. Can you try rephrasing or ask about a specific cybersecurity topic?");
+            }
+        }
+    }
+
+    static void HandleFollowUp(string response)
+    {
+        if (currentTopic == "phishing")
+        {
+            if (response == "yes")
+            {
+                Respond(GetPhishingTip());
+            }
+            else
+            {
+                Respond("Okay, let me know if you change your mind.");
+            }
+            currentTopic = ""; // Reset topic after handling
+        }
+    }
+
+    static string GetPhishingTip()
+    {
+        var tips = new List<string>
+        {
+            "Be cautious of emails asking for personal information. Scammers often disguise themselves as trusted organizations.",
+            "Check the sender's email address carefully - phishing emails often use addresses that look similar to legitimate ones.",
+            "Hover over links before clicking to see the actual URL. If it looks suspicious, don't click!",
+            "Legitimate companies will never ask for sensitive information via email. When in doubt, contact the company directly.",
+            "Look for poor grammar and spelling - these are common in phishing attempts."
+        };
+
+        return tips[random.Next(tips.Count)];
+    }
+
+    static string GetRandomResponse(string[] responses)
+    {
+        return responses[random.Next(responses.Length)];
+    }
+
+    static void RememberUserDetail(string key, string value)
+    {
+        if (userMemory.ContainsKey(key))
+        {
+            userMemory[key] = value;
+        }
+        else
+        {
+            userMemory.Add(key, value);
+        }
+    }
+
+    static string DetectSentiment(string input)
+    {
+        if (input.Contains("worried") || input.Contains("scared") || input.Contains("anxious"))
+            return "worried";
+        if (input.Contains("happy") || input.Contains("excited") || input.Contains("great"))
+            return "positive";
+        if (input.Contains("angry") || input.Contains("frustrated") || input.Contains("annoyed"))
+            return "negative";
+        if (input.Contains("confused") || input.Contains("unsure") || input.Contains("doubt"))
+            return "confused";
+
+        return "neutral";
+    }
+
+    static void Respond(string message)
+    {
+        ColorfulWriteLine(message, ConsoleColor.Green);
+        synthesizer.Speak(message);
+    }
+
+    static void ColorfulWriteLine(string text, ConsoleColor color)
+    {
+        Console.ForegroundColor = color;
+        Console.WriteLine(text);
+        Console.ResetColor();
+    }
+}
